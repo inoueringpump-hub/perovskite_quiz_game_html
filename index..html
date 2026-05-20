@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ペロブスカイト迷宮 - ABX₃構造の深層</title>
+  <style>
+    :root {
+      --bg1: #080812;
+      --bg2: #18102a;
+      --panel: rgba(20, 22, 42, 0.88);
+      --panel2: rgba(255, 255, 255, 0.075);
+      --accent: #8bf5ff;
+      --accent2: #d89cff;
+      --danger: #ff5b7e;
+      --ok: #6cffb2;
+      --warn: #ffd36c;
+      --text: #f4f6ff;
+      --muted: #aab0d0;
+      --shadow: 0 18px 60px rgba(0,0,0,.45);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 20% 10%, rgba(139,245,255,.16), transparent 28%),
+        radial-gradient(circle at 80% 20%, rgba(216,156,255,.18), transparent 30%),
+        radial-gradient(circle at 50% 100%, rgba(255,91,126,.10), transparent 30%),
+        linear-gradient(140deg, var(--bg1), var(--bg2));
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background-image:
+        linear-gradient(rgba(255,255,255,.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,.035) 1px, transparent 1px);
+      background-size: 34px 34px;
+      mask-image: radial-gradient(circle, black 0%, transparent 85%);
+      opacity: .7;
+    }
+
+    .app {
+      width: min(1060px, 94vw);
+      margin: 0 auto;
+      padding: 28px 0 36px;
+      position: relative;
+      z-index: 1;
+    }
+
+    header {
+      display: grid;
+      grid-template-columns: 1.1fr .9fr;
+      gap: 18px;
+      align-items: stretch;
+      margin-bottom: 18px;
+    }
+
+    .hero, .lab-card, .quiz-card, .result-card {
+      background: var(--panel);
+      border: 1px solid rgba(255,255,255,.13);
+      border-radius: 26px;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(14px);
+    }
+
+    .hero {
+      padding: 24px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero::after {
+      content: "ABX₃";
+      position: absolute;
+      right: 18px;
+      bottom: -28px;
+      font-size: 110px;
+      font-weight: 900;
+      letter-spacing: -7px;
+      color: rgba(255,255,255,.045);
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 12px;
+      border: 1px solid rgba(139,245,255,.35);
+      color: var(--accent);
+      border-radius: 999px;
+      font-size: 13px;
+      background: rgba(139,245,255,.08);
+      margin-bottom: 12px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(28px, 5vw, 54px);
+      line-height: 1;
+      letter-spacing: -.05em;
+    }
+
+    .subtitle {
+      margin: 14px 0 0;
+      color: var(--muted);
+      line-height: 1.8;
+      max-width: 640px;
+    }
+
+    .lab-card {
+      padding: 22px;
+      min-height: 230px;
+      display: grid;
+      place-items: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .crystal {
+      width: min(260px, 70vw);
+      aspect-ratio: 1;
+      position: relative;
+      transform: rotateX(58deg) rotateZ(45deg);
+      transform-style: preserve-3d;
+      animation: float 5s ease-in-out infinite;
+    }
+
+    @keyframes float {
+      0%,100% { translate: 0 0; }
+      50% { translate: 0 -8px; }
+    }
+
+    .node {
+      width: 26px;
+      height: 26px;
+      position: absolute;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #fff, var(--accent));
+      box-shadow: 0 0 22px rgba(139,245,255,.55);
+    }
+
+    .node.a { background: radial-gradient(circle at 35% 30%, #fff, #d89cff); box-shadow: 0 0 25px rgba(216,156,255,.55); }
+    .node.b { width: 34px; height: 34px; background: radial-gradient(circle at 35% 30%, #fff, #ffd36c); box-shadow: 0 0 24px rgba(255,211,108,.62); }
+
+    .n1 { left: 0; top: 0; }
+    .n2 { right: 0; top: 0; }
+    .n3 { left: 0; bottom: 0; }
+    .n4 { right: 0; bottom: 0; }
+    .n5 { left: 50%; top: 50%; transform: translate(-50%,-50%); }
+    .n6 { left: 50%; top: -7px; transform: translateX(-50%); }
+    .n7 { left: 50%; bottom: -7px; transform: translateX(-50%); }
+    .n8 { left: -7px; top: 50%; transform: translateY(-50%); }
+    .n9 { right: -7px; top: 50%; transform: translateY(-50%); }
+
+    .line {
+      position: absolute;
+      background: linear-gradient(90deg, transparent, rgba(139,245,255,.65), transparent);
+      height: 2px;
+      transform-origin: left center;
+      opacity: .75;
+    }
+
+    .l1 { left: 15px; top: 13px; width: calc(100% - 30px); }
+    .l2 { left: 15px; bottom: 13px; width: calc(100% - 30px); }
+    .l3 { left: 13px; top: 15px; height: calc(100% - 30px); width: 2px; background: linear-gradient(transparent, rgba(139,245,255,.65), transparent); }
+    .l4 { right: 13px; top: 15px; height: calc(100% - 30px); width: 2px; background: linear-gradient(transparent, rgba(139,245,255,.65), transparent); }
+
+    .status-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .stat {
+      background: var(--panel2);
+      border: 1px solid rgba(255,255,255,.1);
+      border-radius: 18px;
+      padding: 13px 14px;
+    }
+
+    .stat span {
+      display: block;
+      color: var(--muted);
+      font-size: 12px;
+      margin-bottom: 5px;
+    }
+
+    .stat strong {
+      font-size: 20px;
+    }
+
+    .quiz-card {
+      padding: 22px;
+    }
+
+    .top-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+
+    .stage {
+      color: var(--accent);
+      font-weight: 800;
+      letter-spacing: .04em;
+    }
+
+    .difficulty {
+      padding: 7px 11px;
+      border-radius: 999px;
+      background: rgba(255,91,126,.13);
+      color: #ffc0cd;
+      border: 1px solid rgba(255,91,126,.28);
+      font-size: 13px;
+    }
+
+    .progress-wrap {
+      height: 11px;
+      background: rgba(255,255,255,.08);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 20px;
+    }
+
+    .progress {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent), var(--accent2), var(--danger));
+      border-radius: inherit;
+      transition: width .35s ease;
+    }
+
+    .question {
+      font-size: clamp(19px, 3.5vw, 28px);
+      line-height: 1.62;
+      font-weight: 800;
+      margin: 0 0 18px;
+    }
+
+    .meta {
+      color: var(--muted);
+      line-height: 1.8;
+      margin: -5px 0 18px;
+      font-size: 14px;
+    }
+
+    .options {
+      display: grid;
+      gap: 12px;
+    }
+
+    button {
+      font: inherit;
+      color: inherit;
+      border: 0;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .option {
+      width: 100%;
+      text-align: left;
+      padding: 17px 18px;
+      border-radius: 18px;
+      background: rgba(255,255,255,.08);
+      border: 1px solid rgba(255,255,255,.13);
+      transition: transform .15s ease, border-color .15s ease, background .15s ease;
+      line-height: 1.65;
+      min-height: 58px;
+    }
+
+    .option:hover, .option:focus-visible {
+      transform: translateY(-2px);
+      border-color: rgba(139,245,255,.55);
+      background: rgba(139,245,255,.11);
+      outline: none;
+    }
+
+    .option.correct {
+      background: rgba(108,255,178,.15);
+      border-color: rgba(108,255,178,.75);
+    }
+
+    .option.wrong {
+      background: rgba(255,91,126,.15);
+      border-color: rgba(255,91,126,.7);
+    }
+
+    .option.disabled {
+      pointer-events: none;
+      opacity: .88;
+    }
+
+    .explain {
+      display: none;
+      margin-top: 18px;
+      padding: 18px;
+      border-radius: 20px;
+      background: rgba(0,0,0,.22);
+      border: 1px solid rgba(255,255,255,.12);
+      line-height: 1.8;
+    }
+
+    .explain.show { display: block; }
+    .explain strong { color: var(--accent); }
+
+    .controls {
+      display: flex;
+      gap: 12px;
+      margin-top: 18px;
+      flex-wrap: wrap;
+    }
+
+    .primary, .secondary {
+      padding: 13px 18px;
+      border-radius: 16px;
+      font-weight: 800;
+      transition: transform .15s ease, filter .15s ease;
+    }
+
+    .primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      color: #08101c;
+    }
+
+    .secondary {
+      background: rgba(255,255,255,.09);
+      border: 1px solid rgba(255,255,255,.14);
+    }
+
+    .primary:hover, .secondary:hover { transform: translateY(-2px); filter: brightness(1.07); }
+
+    .result-card {
+      display: none;
+      padding: 24px;
+      margin-top: 18px;
+      text-align: center;
+    }
+
+    .result-card.show { display: block; }
+
+    .rank {
+      font-size: clamp(30px, 7vw, 62px);
+      font-weight: 950;
+      letter-spacing: -.06em;
+      margin: 8px 0 10px;
+      background: linear-gradient(90deg, var(--accent), var(--accent2), var(--warn));
+      -webkit-background-clip: text;
+      color: transparent;
+    }
+
+    .review-list {
+      text-align: left;
+      margin-top: 18px;
+      display: grid;
+      gap: 10px;
+    }
+
+    .review-item {
+      padding: 14px;
+      border-radius: 16px;
+      background: rgba(255,255,255,.07);
+      border: 1px solid rgba(255,255,255,.1);
+      line-height: 1.7;
+    }
+
+    .hidden { display: none !important; }
+
+    @media (max-width: 760px) {
+      header { grid-template-columns: 1fr; }
+      .status-grid { grid-template-columns: repeat(2, 1fr); }
+      .hero { padding: 20px; }
+      .quiz-card { padding: 18px; }
+      .option { padding: 16px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header>
+      <section class="hero">
+        <div class="badge">◆ 超難問材料科学クイズ</div>
+        <h1>ペロブスカイト迷宮</h1>
+        <p class="subtitle">
+          ABX₃構造、許容因子、八面体チルト、欠陥準位、イオン移動、相転移、査読コメントまでを問う、推測困難な地獄級クイズです。
+        </p>
+      </section>
+
+      <section class="lab-card" aria-label="ペロブスカイト構造イメージ">
+        <div class="crystal">
+          <div class="line l1"></div><div class="line l2"></div><div class="line l3"></div><div class="line l4"></div>
+          <div class="node a n1"></div>
+          <div class="node a n2"></div>
+          <div class="node a n3"></div>
+          <div class="node a n4"></div>
+          <div class="node b n5"></div>
+          <div class="node n6"></div>
+          <div class="node n7"></div>
+          <div class="node n8"></div>
+          <div class="node n9"></div>
+        </div>
+      </section>
+    </header>
+
+    <section class="status-grid">
+      <div class="stat"><span>現在ステージ</span><strong id="stageNum">1 / 15</strong></div>
+      <div class="stat"><span>正答数</span><strong id="scoreText">0</strong></div>
+      <div class="stat"><span>連続正解</span><strong id="streakText">0</strong></div>
+      <div class="stat"><span>危険度</span><strong id="dangerText">低</strong></div>
+    </section>
+
+    <section class="quiz-card" id="quizCard">
+      <div class="top-row">
+        <div class="stage" id="stageLabel">第1層：理想立方晶</div>
+        <div class="difficulty" id="difficultyLabel">難度：研究室入口</div>
+      </div>
+      <div class="progress-wrap"><div class="progress" id="progress"></div></div>
+      <h2 class="question" id="question"></h2>
+      <p class="meta" id="meta"></p>
+      <div class="options" id="options"></div>
+      <div class="explain" id="explain"></div>
+      <div class="controls">
+        <button class="primary hidden" id="nextBtn" type="button">次の問題へ進む</button>
+        <button class="secondary" id="restartBtn" type="button">最初からやり直す</button>
+      </div>
+    </section>
+
+    <section class="result-card" id="resultCard">
+      <div class="badge">◆ 査読完了</div>
+      <div class="rank" id="rankText"></div>
+      <p id="resultText" class="subtitle" style="margin-inline:auto;"></p>
+      <div class="review-list" id="reviewList"></div>
+      <div class="controls" style="justify-content:center;">
+        <button class="primary" id="againBtn" type="button">もう一度挑戦する</button>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const questions = [
+      {
+        stage: "第1層：理想立方晶",
+        difficulty: "難度：研究室入口",
+        meta: "結晶構造 / ABX₃ / 配位環境",
+        q: "理想的な立方晶ABX₃ペロブスカイトにおいて、Bサイトカチオンの配位環境として最も適切なものはどれか？",
+        options: [
+          "12配位の立方八面体環境をとり、Xアニオンに囲まれる",
+          "6配位のBX₆八面体を形成し、八面体が頂点共有する",
+          "4配位の正四面体を形成し、Aサイトと辺共有する",
+          "8配位の歪んだ立方体を形成し、Xサイト空孔を補償する"
+        ],
+        answer: 1,
+        explain: "Bサイトは通常Xに6配位され、BX₆八面体を作ります。Aサイトはより大きな空隙に入り、12配位的に扱われることが多いです。"
+      },
+      {
+        stage: "第2層：許容因子の罠",
+        difficulty: "難度：構造化学",
+        meta: "Goldschmidt tolerance factor",
+        q: "Goldschmidt tolerance factor t について、最も適切な説明はどれか？",
+        options: [
+          "tが1に近いほど、常に光電変換効率が最大化される",
+          "A/B/Xのイオン半径から、ペロブスカイト幾何学的安定性の目安を与える",
+          "tが0.5未満では必ず2D Ruddlesden-Popper相になる",
+          "有機カチオンの双極子モーメントを直接反映する無次元量である"
+        ],
+        answer: 1,
+        explain: "tは構造安定性の幾何学的目安です。効率・耐湿性・欠陥密度を単独で決める万能指標ではありません。"
+      },
+      {
+        stage: "第3層：八面体チルト",
+        difficulty: "難度：Glazer表記",
+        meta: "a⁻a⁻c⁺ / 回転位相",
+        q: "Glazer表記 a⁻a⁻c⁺ の意味として最も近いものはどれか？",
+        options: [
+          "a軸・b軸方向では隣接八面体が同相回転し、c軸方向では逆相回転する",
+          "a軸・b軸方向では逆相回転し、c軸方向では同相回転する",
+          "a軸方向のみ逆相回転し、b軸・c軸方向は回転を持たない",
+          "すべての軸で同一角度の同相回転を示す"
+        ],
+        answer: 1,
+        explain: "マイナスは逆相回転、プラスは同相回転を表します。a⁻a⁻c⁺ならa,b方向は逆相、c方向は同相です。"
+      },
+      {
+        stage: "第4層：相転移",
+        difficulty: "難度：ハロゲン化物結晶相",
+        meta: "MAPbI₃ / 温度依存相転移",
+        q: "MAPbI₃において、温度低下に伴う代表的な相転移順序として最も妥当なものはどれか？",
+        options: [
+          "立方晶 → 正方晶 → 斜方晶",
+          "斜方晶 → 正方晶 → 立方晶",
+          "菱面体晶 → 単斜晶 → 立方晶",
+          "正方晶 → 六方晶 → 斜方晶"
+        ],
+        answer: 0,
+        explain: "一般に高温側で立方晶、室温付近で正方晶、低温側で斜方晶という流れが代表的です。"
+      },
+      {
+        stage: "第5層：欠陥準位",
+        difficulty: "難度：欠陥化学",
+        meta: "defect tolerance / shallow trap",
+        q: "ハロゲン化鉛ペロブスカイトが比較的高い欠陥許容性を示す理由として、最も本質に近いものはどれか？",
+        options: [
+          "すべての点欠陥が熱力学的に完全に形成されないため",
+          "多くの欠陥準位がバンド端近傍の浅い準位になりやすいため",
+          "粒界が常に完全絶縁化され、キャリアが一切接近しないため",
+          "Pbの酸化数が外場や欠陥に対して常に完全固定されるため"
+        ],
+        answer: 1,
+        explain: "欠陥が存在しないわけではなく、深い非放射再結合中心になりにくい、という点が重要です。"
+      },
+      {
+        stage: "第6層：ハロゲン置換",
+        difficulty: "難度：バンドギャップ誘導尋問",
+        meta: "CsPbBr₃ / Br-I置換",
+        q: "CsPbBr₃に関する説明として、最も不適切なものはどれか？",
+        options: [
+          "無機Aサイトカチオンを持つハロゲン化鉛ペロブスカイトである",
+          "温度によって結晶相が変化しうる",
+          "BrをIに置換すると一般にバンドギャップは大きくなる",
+          "発光材料や量子ドット材料としても研究されている"
+        ],
+        answer: 2,
+        explain: "BrからIへ置換すると、一般にはバンドギャップは小さくなる方向です。ここがひっかけです。"
+      },
+      {
+        stage: "第7層：ヒステリシス",
+        difficulty: "難度：デバイス物理",
+        meta: "J-V hysteresis / interface / ion migration",
+        q: "ハロゲン化物ペロブスカイト太陽電池におけるJ-Vヒステリシスの要因として、最も関連が薄いものはどれか？",
+        options: [
+          "イオン移動による内部電場の時間依存的変化",
+          "界面トラップによる電荷蓄積と再結合挙動の変化",
+          "強誘電的分極が関与する可能性についての議論",
+          "Aサイトカチオンが完全な金属伝導体へ転移する現象"
+        ],
+        answer: 3,
+        explain: "ヒステリシスにはイオン移動や界面トラップなどが関係します。Aサイトカチオンの完全金属伝導化は説明として無理があります。"
+      },
+      {
+        stage: "第8層：XRD解析",
+        difficulty: "難度：実験データ解釈",
+        meta: "ピーク分裂 / 正方晶歪み / 配向",
+        q: "ペロブスカイト薄膜のXRDで、立方晶由来ピークが分裂して見える場合、最も注意すべき解釈はどれか？",
+        options: [
+          "必ず完全な相分離が起きていると断定できる",
+          "格子定数の異方性やドメイン配向の影響を考慮する必要がある",
+          "PbI₂が完全に消失した直接証拠である",
+          "吸収係数の増加をXRDが直接示している"
+        ],
+        answer: 1,
+        explain: "ピーク分裂は歪み・対称性低下・配向・ドメインなど複数要因で解釈すべきです。単純断定は危険です。"
+      },
+      {
+        stage: "第9層：2D相の迷路",
+        difficulty: "難度：層状ペロブスカイト",
+        meta: "Ruddlesden-Popper / Dion-Jacobson",
+        q: "2Dハロゲン化物ペロブスカイトにおいて、Ruddlesden-Popper相とDion-Jacobson相の違いとして最も本質に近いものはどれか？",
+        options: [
+          "RP相は必ず酸化物、DJ相は必ずヨウ化物だけで構成される",
+          "層間有機カチオンの価数や配列様式が異なり、無機層間のずれや結合様式に影響する",
+          "RP相はBサイトを持たず、DJ相のみBX₆八面体を持つ",
+          "DJ相はすべて金属、RP相はすべて絶縁体になる"
+        ],
+        answer: 1,
+        explain: "RP相とDJ相では層間スペーサーカチオンの性質が異なり、層間距離・配列・安定性に影響します。"
+      },
+      {
+        stage: "第10層：FAPbI₃黒相問題",
+        difficulty: "難度：相安定化",
+        meta: "black phase / yellow phase / additive",
+        q: "FAPbI₃の黒相安定化に関する説明として、最も慎重で妥当なものはどれか？",
+        options: [
+          "FAを使えば、いかなる条件でも黒相が永久安定化する",
+          "黒相安定性は組成調整、添加剤、歪み、粒径、界面、湿度など複数要因に左右される",
+          "FAPbI₃はAサイトを持たないので相安定性の議論は不要である",
+          "黄色相が出る場合、必ず測定器の故障である"
+        ],
+        answer: 1,
+        explain: "FAPbI₃の黒相・黄相問題は単一因子で決まりません。混合カチオン・混合ハロゲン・添加剤・膜質などが関与します。"
+      },
+      {
+        stage: "第11層：Pbフリーの罠",
+        difficulty: "難度：Sn系劣化",
+        meta: "Sn²⁺ / Sn⁴⁺ / self-doping",
+        q: "Sn系ペロブスカイトで問題となりやすい現象として、最も適切なものはどれか？",
+        options: [
+          "Sn²⁺が酸化されSn⁴⁺を生じ、自己ドーピングや欠陥増加につながることがある",
+          "Snは常にPbより酸化に強く、封止なしで水中でも永久安定である",
+          "Sn系ではBサイトが消滅するためABX₃構造を議論できない",
+          "Snを使うと全ての非放射再結合が原理的に禁止される"
+        ],
+        answer: 0,
+        explain: "Sn²⁺の酸化はSn系ペロブスカイトの大きな課題です。Pbフリー化は重要ですが、安定性面の難しさがあります。"
+      },
+      {
+        stage: "第12層：TRPL判定",
+        difficulty: "難度：光物性",
+        meta: "PL lifetime / interface recombination",
+        q: "TRPL測定で寿命が大幅に短くなった場合の解釈として、最も危険な断定はどれか？",
+        options: [
+          "界面での電荷抽出が速くなった可能性がある",
+          "非放射再結合中心が増えた可能性がある",
+          "測定構造や励起条件により解釈が変わる可能性がある",
+          "寿命が短いので、必ず太陽電池効率が最大化される"
+        ],
+        answer: 3,
+        explain: "寿命短縮は良い電荷抽出の場合も悪い再結合増加の場合もあります。デバイス構造や測定条件抜きの断定は危険です。"
+      },
+      {
+        stage: "第13層：GIWAXSの闇",
+        difficulty: "難度：薄膜配向解析",
+        meta: "配向 / 結晶性 / out-of-plane",
+        q: "GIWAXSで特定方向に強い散乱スポットが見えたとき、最も妥当な姿勢はどれか？",
+        options: [
+          "配向性や結晶性の情報として扱えるが、単独で全デバイス性能を完全説明するのは危険",
+          "散乱スポットが1つでも見えれば、欠陥密度はゼロと断定できる",
+          "GIWAXSは化学組成を原子1個単位で直接数える手法である",
+          "強いスポットは必ず水分分解だけを意味する"
+        ],
+        answer: 0,
+        explain: "GIWAXSは配向や結晶性に非常に有用ですが、欠陥・界面・組成・安定性を単独で全て説明するものではありません。"
+      },
+      {
+        stage: "第14層：査読者モード",
+        difficulty: "難度：論文査読",
+        meta: "怪しい主張を見抜け",
+        q: "論文草稿に『tolerance factorが1.02であるため、この材料は必ず長期耐湿性に優れる』と書かれていた。査読コメントとして最も適切なのはどれか？",
+        options: [
+          "妥当。tolerance factorは耐湿性を完全に支配する",
+          "不十分。tは幾何学的安定性の目安であり、耐湿性は組成・欠陥・界面・封止なども関与する",
+          "不十分。tolerance factorは発光色だけを決める値である",
+          "妥当。tが1を超える材料は全て水分耐性が無限大になる"
+        ],
+        answer: 1,
+        explain: "tを耐湿性の直接・絶対指標として使うのは過剰主張です。材料安定性は多因子です。"
+      },
+      {
+        stage: "最終層：欠陥とイオンの審判",
+        difficulty: "難度：絶望級",
+        meta: "ヨウ素空孔 / イオン移動 / ヒステリシス",
+        q: "ハロゲン化鉛ペロブスカイトにおいて、ヨウ素空孔 Vᵢ が関与する現象として最も議論されやすいものはどれか？",
+        options: [
+          "イオン移動および電流-電圧ヒステリシス",
+          "原子核のβ崩壊促進",
+          "Aサイトカチオンの永久磁石化",
+          "バンドギャップの完全消失"
+        ],
+        answer: 0,
+        explain: "ヨウ素空孔などの移動性欠陥は、イオン移動やヒステリシス、長期安定性の議論で重要になります。"
+      }
+    ];
+
+    let index = 0;
+    let score = 0;
+    let streak = 0;
+    let answered = false;
+    const wrongLog = [];
+
+    const stageNum = document.getElementById("stageNum");
+    const scoreText = document.getElementById("scoreText");
+    const streakText = document.getElementById("streakText");
+    const dangerText = document.getElementById("dangerText");
+    const stageLabel = document.getElementById("stageLabel");
+    const difficultyLabel = document.getElementById("difficultyLabel");
+    const progress = document.getElementById("progress");
+    const questionEl = document.getElementById("question");
+    const metaEl = document.getElementById("meta");
+    const optionsEl = document.getElementById("options");
+    const explainEl = document.getElementById("explain");
+    const nextBtn = document.getElementById("nextBtn");
+    const restartBtn = document.getElementById("restartBtn");
+    const quizCard = document.getElementById("quizCard");
+    const resultCard = document.getElementById("resultCard");
+    const rankText = document.getElementById("rankText");
+    const resultText = document.getElementById("resultText");
+    const reviewList = document.getElementById("reviewList");
+    const againBtn = document.getElementById("againBtn");
+
+    function render() {
+      answered = false;
+      const item = questions[index];
+      stageNum.textContent = `${index + 1} / ${questions.length}`;
+      scoreText.textContent = score;
+      streakText.textContent = streak;
+      dangerText.textContent = index < 5 ? "低" : index < 10 ? "中" : index < 14 ? "高" : "臨界";
+      stageLabel.textContent = item.stage;
+      difficultyLabel.textContent = item.difficulty;
+      progress.style.width = `${(index / questions.length) * 100}%`;
+      questionEl.textContent = item.q;
+      metaEl.textContent = item.meta;
+      explainEl.classList.remove("show");
+      explainEl.innerHTML = "";
+      nextBtn.classList.add("hidden");
+      optionsEl.innerHTML = "";
+
+      item.options.forEach((opt, i) => {
+        const btn = document.createElement("button");
+        btn.className = "option";
+        btn.type = "button";
+        btn.innerHTML = `<strong>${String.fromCharCode(65 + i)}.</strong> ${opt}`;
+        btn.addEventListener("click", () => choose(i));
+        btn.addEventListener("touchend", (e) => {
+          e.preventDefault();
+          choose(i);
+        }, { passive: false });
+        optionsEl.appendChild(btn);
+      });
+    }
+
+    function choose(choice) {
+      if (answered) return;
+      answered = true;
+      const item = questions[index];
+      const buttons = [...document.querySelectorAll(".option")];
+
+      buttons.forEach((btn, i) => {
+        btn.classList.add("disabled");
+        if (i === item.answer) btn.classList.add("correct");
+        if (i === choice && i !== item.answer) btn.classList.add("wrong");
+      });
+
+      if (choice === item.answer) {
+        score++;
+        streak++;
+      } else {
+        wrongLog.push({
+          no: index + 1,
+          q: item.q,
+          your: item.options[choice],
+          correct: item.options[item.answer],
+          explain: item.explain
+        });
+        streak = 0;
+      }
+
+      scoreText.textContent = score;
+      streakText.textContent = streak;
+      explainEl.innerHTML = `<strong>${choice === item.answer ? "正解：結晶相が保たれました。" : "不正解：局所構造が崩壊しました。"}</strong><br>${item.explain}`;
+      explainEl.classList.add("show");
+      nextBtn.classList.remove("hidden");
+      progress.style.width = `${((index + 1) / questions.length) * 100}%`;
+    }
+
+    function next() {
+      if (index < questions.length - 1) {
+        index++;
+        render();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      } else {
+        showResult();
+      }
+    }
+
+    function getRank(percent) {
+      if (percent === 100) return ["Glazer表記の亡霊", "あなたはもはや人間ではなく、BX₆八面体ネットワークそのものです。査読者としても危険なほど強いです。"];
+      if (percent >= 87) return ["ペロブスカイト査読者", "かなり凶悪な問題を突破しています。論文中の怪しい過剰主張もかなり見抜けます。"];
+      if (percent >= 67) return ["欠陥準位ハンター", "構造・欠陥・相転移の勘がかなりあります。実験データ解釈で強そうです。"];
+      if (percent >= 47) return ["八面体チルト観察員", "基礎は十分強いです。ただし、査読者モードと薄膜解析でまだ罠に落ちます。"];
+      if (percent >= 27) return ["ABX₃修行者", "入口は突破しています。許容因子、相転移、欠陥化学を押さえると一気に伸びます。"];
+      return ["PbI₂ピーク観測者", "まだ相分解しています。しかし、この問題群はそもそもかなり異常に難しいです。"];
+    }
+
+    function showResult() {
+      quizCard.classList.add("hidden");
+      resultCard.classList.add("show");
+      const percent = Math.round((score / questions.length) * 100);
+      const [rank, text] = getRank(percent);
+      rankText.textContent = rank;
+      resultText.textContent = `${questions.length}問中 ${score}問正解、正答率 ${percent}% 。${text}`;
+      reviewList.innerHTML = "";
+
+      if (wrongLog.length === 0) {
+        reviewList.innerHTML = `<div class="review-item">全問正解です。これはもう査読者コメントではなく、結晶構造からの啓示です。</div>`;
+      } else {
+        wrongLog.forEach(item => {
+          const div = document.createElement("div");
+          div.className = "review-item";
+          div.innerHTML = `<strong>Q${item.no}</strong><br>${item.q}<br><br><span style="color:#ffc0cd;">あなたの回答：</span>${item.your}<br><span style="color:#6cffb2;">正解：</span>${item.correct}<br><br>${item.explain}`;
+          reviewList.appendChild(div);
+        });
+      }
+    }
+
+    function restart() {
+      index = 0;
+      score = 0;
+      streak = 0;
+      answered = false;
+      wrongLog.length = 0;
+      quizCard.classList.remove("hidden");
+      resultCard.classList.remove("show");
+      render();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    nextBtn.addEventListener("click", next);
+    restartBtn.addEventListener("click", restart);
+    againBtn.addEventListener("click", restart);
+
+    render();
+  </script>
+</body>
+</html>
